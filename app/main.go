@@ -2,19 +2,31 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"net"
 	"os"
 )
 
-func HandlePings(c net.Conn) {
-	b := make([]byte, 1000)
+func HandleClient(c net.Conn) {
+	defer c.Close()
+	b := make([]byte, 1_000)
 	for {
-		_, err := c.Read(b)
+		n, err := c.Read(b)
 		if err != nil {
-			fmt.Println("Error reading bytes: ", err.Error())
+			if err == io.EOF {
+				fmt.Println("connection closed")
+			} else {
+				fmt.Println("error reading from client:", err.Error())
+			}
 			return
 		}
-		c.Write([]byte("+PONG\r\n"))
+		s := string(b[:n])
+		fmt.Println(s)
+		_, err = c.Write([]byte("+PONG\r\n"))
+		if err != nil {
+			fmt.Println("Error while writing:", err.Error())
+			return
+		}
 	}
 }
 
@@ -32,6 +44,6 @@ func main() {
 			fmt.Println("Error accepting connection: ", err.Error())
 			os.Exit(1)
 		}
-		go HandlePings(c)
+		go HandleClient(c)
 	}
 }
