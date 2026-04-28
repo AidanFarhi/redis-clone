@@ -6,6 +6,18 @@ import (
 	"os"
 )
 
+func HandlePings(c net.Conn) {
+	b := make([]byte, 1000)
+	for {
+		_, err := c.Read(b)
+		if err != nil {
+			fmt.Println("Error reading bytes: ", err.Error())
+			return
+		}
+		c.Write([]byte("+PONG\r\n"))
+	}
+}
+
 func main() {
 
 	l, err := net.Listen("tcp", "0.0.0.0:6379")
@@ -14,24 +26,12 @@ func main() {
 		os.Exit(1)
 	}
 
-	c, err := l.Accept()
-	if err != nil {
-		fmt.Println("Error accepting connection: ", err.Error())
-		os.Exit(1)
-	}
-
-	b := make([]byte, 1000)
-
 	for {
-		_, err = c.Read(b)
+		c, err := l.Accept()
 		if err != nil {
-			fmt.Println("Error reading bytes: ", err.Error())
+			fmt.Println("Error accepting connection: ", err.Error())
 			os.Exit(1)
 		}
-		c.Write([]byte("+PONG\r\n"))
+		HandlePings(c)
 	}
-
-	// s := string(b)
-
-	// fmt.Println(s)
 }
